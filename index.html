@@ -7,7 +7,7 @@
   <script src="https://cloudflare.com"></script>
   <style>
     body { font-family: sans-serif; background: #121212; color: white; text-align: center; padding: 20px; }
-    button { padding: 15px 25px; font-size: 18px; margin: 10px; border-radius: 10px; border: none; cursor: pointer; width: 80%; max-width: 300px; }
+    button { padding: 15px 25px; font-size: 18px; margin: 10px; border-radius: 10px; border: none; cursor: pointer; width: 85%; max-width: 320px; }
     .btn-mode { background: #3b82f6; color: white; }
     .btn-side { background: #10b981; color: white; }
     .btn-stop { background: #ef4444; color: white; }
@@ -28,8 +28,8 @@
 
   <script>
     let game = new Chess();
-    let playerSide = 'w'; // 'w' = Weiß, 'b' = Schwarz
-    let currentMode = 0; // 0 = Aus, 1 = Sprache, 2 = Auto
+    let playerSide = 'w';
+    let currentMode = 0;
     let recognition;
 
     function speak(text, callback) {
@@ -41,11 +41,15 @@
     }
 
     async function getStockfishMove() {
-      const url = "https://stockfish.online" + encodeURIComponent(game.fen()) + "&depth=10";
-      const response = await fetch(url);
-      const data = await response.json();
-      if (data.success && data.bestmove) {
-        return data.bestmove.split(' ')[1];
+      try {
+        const url = "https://stockfish.online" + encodeURIComponent(game.fen()) + "&depth=10";
+        const response = await fetch(url);
+        const data = await response.json();
+        if (data.success && data.bestmove) {
+          return data.bestmove.split(' ')[1];
+        }
+      } catch (e) {
+        document.getElementById('status').innerText = "Netzwerkfehler bei Stockfish.";
       }
       return null;
     }
@@ -70,7 +74,6 @@
       }
     }
 
-    // --- MODUS 1: SPRACH-DUELL ---
     function startMode1() {
       currentMode = 1;
       game = new Chess();
@@ -87,7 +90,7 @@
       if (currentMode !== 1) return;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        document.getElementById('status').innerText = "Browser unterstützt keine Spracherkennung (nutze Chrome/Edge).";
+        document.getElementById('status').innerText = "Spracherkennung wird hier blockiert. Bitte direkt in Chrome öffnen!";
         return;
       }
 
@@ -115,12 +118,13 @@
             return;
           }
         }
-        // Kein valider Zug -> Einfach weiter zuhören
         startListening();
       };
 
-      recognition.onerror = () => { if (currentMode === 1) startListening(); };
-      recognition.onend = () => { /* Wird über onresult/onerror gesteuert */ };
+      recognition.onerror = (e) => {
+        document.getElementById('log').innerText = "Mikrofon-Status: " + e.error;
+        if (currentMode === 1 && e.error !== 'not-allowed') startListening();
+      };
       recognition.start();
     }
 
@@ -144,7 +148,6 @@
       }
     }
 
-    // --- MODUS 2: KI AUTO-PLAY ---
     function startMode2() {
       currentMode = 2;
       if (recognition) recognition.stop();
@@ -182,6 +185,3 @@
   </script>
 </body>
 </html>
-
-
-
